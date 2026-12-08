@@ -1,0 +1,28 @@
+name: flutter_chat_demo
+description: Multi-turn AI chat demo with BLoC, streaming and token budget tracking.
+
+publish_to: none
+
+environment:
+  sdk: '>=3.3.0 <4.0.0'
+  flutter: '>=3.22.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_bloc: ^9.1.2
+  bloc_concurrency: ^0.3.1
+  http: ^1.2.1
+  equatable: ^3.0.0
+  uuid: ^4.4.0
+  flutter_markdown_plus: ^1.0.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  bloc_test: ^10.0.1
+  mocktail: ^1.0.4
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
