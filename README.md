@@ -1,6 +1,6 @@
 # flutter_chat_demo
 
-A multi-turn AI chat in Flutter built on BLoC, with streaming, cancellation, retry and history trimming. It is the companion demo for the article [Building Multi-Turn AI Chat in Flutter: A BLoC Architecture Guide](#).
+A multi-turn AI chat in Flutter built on BLoC, with streaming, cancellation, retry and history trimming. It is the companion demo for the article [Building Multi-Turn AI Chat in Flutter: A BLoC Architecture Guide](https://jaycodes1.hashnode.dev/multi-turn-ai-chat-flutter-bloc).
 
 ## What this demonstrates
 
