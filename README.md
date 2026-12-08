@@ -68,11 +68,11 @@ flutter run \
 | `LLM_API_KEY` | key for that provider | none, required |
 | `LLM_MODEL` | any model id the provider accepts | `gpt-6-luna` on OpenAI, `openai/gpt-6-luna` on OpenRouter |
 
-With the default model the request also sends `reasoning_effort: none`, so tokens start streaming without a reasoning pause. On OpenRouter every request also sets `max_tokens: 2048`. Without a cap, OpenRouter reserves the model's maximum output up front, and a key with a small credit balance gets a 402 on models like Claude. A custom `LLM_MODEL` gets no other extra parameters. Models that always reason before answering, like Claude Sonnet 5.5, pause before the first token. Without a key, the app opens on a screen telling you how to pass one.
+With the default model the request also sends `reasoning_effort: none`, so tokens start streaming without a reasoning pause. On OpenRouter every request also sets `max_tokens: 2048`. OpenRouter checks the requested output against your credit balance before generating ([example 402](https://openrouter.ai/blog/tutorials/llm-cost-per-customer/)), and without a cap a Claude Sonnet 5.5 request in testing reserved 65,536 tokens and failed with a 402 on a low-balance key. A custom `LLM_MODEL` gets no other extra parameters. Models that always reason before answering, like Claude Sonnet 5.5, pause before the first token. Without a key, the app opens on a screen telling you how to pass one.
 
 ### About the API key
 
-`--dart-define` keeps the key out of source control, but it is compiled into the app binary and can be extracted from a build. That is fine for running this demo locally. Do not ship an app this way: put the model call behind your own backend (a Supabase Edge Function or similar) and have the app call that.
+`--dart-define` keeps the key out of source control, but not out of the app. A release APK built with a dummy key has it in plain text in `lib/arm64-v8a/libapp.so` (`strings` finds it), with or without `--obfuscate`, which [only renames symbols](https://docs.flutter.dev/deployment/obfuscate). That is fine for running this demo locally. Do not ship an app this way: put the model call behind your own backend (a Supabase Edge Function or similar) and have the app call that.
 
 ## Tests
 
@@ -80,7 +80,7 @@ With the default model the request also sends `reasoning_effort: none`, so token
 flutter test
 ```
 
-The bloc tests mock the `LlmClient` interface. The client tests use `MockClient` from `package:http/testing`, so no API key or network access is needed. They cover chunk accumulation, cancellation, error and retry, payload trimming, SSE lines split across network chunks, keep-alive comment lines, OpenRouter's mid-stream error chunks, the request body, and cancelling before the first byte arrives.
+The bloc tests mock the `LlmClient` interface. The client tests use `MockClient` from `package:http/testing`, so no API key or network access is needed. They cover chunk accumulation, a double-tapped send starting only one request, cancellation, error and retry, payload trimming, SSE lines split across network chunks, keep-alive comment lines, OpenRouter's mid-stream error chunks, the request body, and cancelling before the first byte arrives.
 
 ## Key design decisions
 
@@ -100,7 +100,7 @@ Token counts are estimated at about four characters per token. That is close eno
 
 ### One sequential handler for stream events
 
-Chunk, completion and failure events are subtypes of one private `_GenerationEvent` handled with `sequential()`. Bloc orders events within a handler, not across handlers. With separate handlers, the completion event can run before the final chunk and drop the last token. Each event also carries the id of its generation, so a late event from a cancelled request is ignored.
+Chunk, completion and failure events are subtypes of one private `_GenerationEvent` handled with `sequential()`. Bloc orders events within a handler, not across handlers ([bloc docs](https://bloclibrary.dev/bloc-concepts/#per-handler-event-transformers)). With separate handlers, the completion event can run before the final chunk and drop the last token. Each event also carries the id of its generation, so a late event from a cancelled request is ignored.
 
 ### Swapping providers
 
@@ -108,7 +108,7 @@ The bloc takes an `LlmClient`, never a concrete HTTP class. `OpenAiCompatibleCli
 
 ### Cancellation order
 
-Cancel closes the HTTP client first, then cancels the subscription. Cancelling an `async*` stream that is waiting on `client.send` would otherwise wait for the response headers before it completes.
+Cancel closes the HTTP client first, then cancels the subscription. Cancelling an `async*` stream that is waiting on `client.send` would otherwise wait for the response headers before it completes: an `async*` stream [can only be cancelled at a `yield`](https://github.com/dart-lang/sdk/issues/64412).
 
 ### `BlocSelector` for isolated rebuilds
 

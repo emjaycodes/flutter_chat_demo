@@ -54,6 +54,20 @@ void main() {
     );
 
     blocTest<ChatBloc, ChatState>(
+      'a second send while generating starts no second request',
+      setUp: () => stubStream(() => StreamController<String>().stream),
+      build: buildBloc,
+      act: (bloc) => bloc
+        ..add(SendMessage('Hi'))
+        ..add(SendMessage('Hi')),
+      wait: Duration.zero,
+      verify: (bloc) {
+        expect(payloads, hasLength(1));
+        expect(bloc.state.messages.map((m) => m.content), ['Hi']);
+      },
+    );
+
+    blocTest<ChatBloc, ChatState>(
       'ignores empty input',
       build: buildBloc,
       act: (bloc) => bloc.add(SendMessage('   ')),
